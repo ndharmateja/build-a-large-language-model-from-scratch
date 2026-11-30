@@ -1,6 +1,4 @@
-from math import sqrt
-
-from torch import softmax
+from torch import softmax, sqrt
 from torch.nn import Linear, Module
 
 

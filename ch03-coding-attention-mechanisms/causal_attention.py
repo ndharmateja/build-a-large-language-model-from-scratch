@@ -1,6 +1,4 @@
-from math import sqrt
-
-from torch import inf, ones, softmax, triu
+from torch import inf, ones, softmax, sqrt, triu
 from torch.nn import Dropout, Linear, Module
 
 

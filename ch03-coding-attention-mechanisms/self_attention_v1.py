@@ -1,6 +1,4 @@
-from math import sqrt
-
-from torch import rand, softmax
+from torch import rand, softmax, sqrt
 from torch.nn import Module, Parameter
 
 
