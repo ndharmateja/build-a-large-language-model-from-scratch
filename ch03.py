@@ -193,7 +193,8 @@ class MultiHeadAttention(Module):
 
         # compute attention weights
         # the shape of attention weights will also be 2 x 4 x 6 x 6
-        attention_weights = softmax(attention_scores / sqrt(self.head_dim), dim=-1)
+        # ! cannot use torch.sqrt(self.head_dim) as torch.sqrt() expects a tensor
+        attention_weights = softmax(attention_scores / (self.head_dim**0.5), dim=-1)
 
         # apply dropout
         attention_weights = self.dropout(attention_weights)
