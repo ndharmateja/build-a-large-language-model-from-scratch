@@ -226,11 +226,13 @@ def model_size(model: Module):
     # assume 32 bit floats
     model_size_bytes = num_params * 4
     model_size_mb = model_size_bytes / (1024 * 1024)
-    return model_size_mb
+    model_size_gb = model_size_bytes / (1024 * 1024 * 1024)
+    return model_size_mb, model_size_gb
 
 
 def print_model_info(model: Module):
-    print(f"Num parameters: {total_params(model)}, size: {model_size(model):.2f} MB")
+    mb, gb = model_size(model)
+    print(f"Num parameters: {total_params(model)}, size: {mb:.2f} MB / {gb:.2f} GB")
 
 
 # start_context's shape: (batch_size, num_tokens)
