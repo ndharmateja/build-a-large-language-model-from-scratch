@@ -236,18 +236,19 @@ def print_model_info(model: Module):
 # start_context's shape: (batch_size, num_tokens)
 # say batch_size = 2, num_tokens = 4, vocab_size = 50257
 def generate_text_simple(model: Module, start_context, max_new_tokens, context_size):
-    # loop over and generate token by token
+    # loop over and generate token by token and keep accumulating
+    # start_context tensor with the predicted tokens
     for _ in range(max_new_tokens):
         # if the start_context has more tokens than context_size, we use only the last
         # context_size number of tokens
         # this will still work even if context_size is more than the number of tokens
         # it would just return all tokens in the -1 dimension
-        x = start_context[:, -context_size:]
+        x_cond = start_context[:, -context_size:]
 
         # run the model with no_grad() context to not keep track of the gradients
         # as we are only running inference
         with no_grad():
-            logits = model(x)
+            logits = model(x_cond)
 
         # the shape of logits is (2, 4, 50257)
         # we only want the last (of the 4) token's 50257 dimensional vector
@@ -267,7 +268,7 @@ def generate_text_simple(model: Module, start_context, max_new_tokens, context_s
         # we can add these predicted tokens to the input start context and continue
         # prediction
         # start_context's shape (initially): (2, 4), predicted_tokens's shape: (2, 1)
-        # so we can concatenate along the first dimension to get (2, 5)
+        # so we can concatenate along the last dimension to get (2, 5)
         start_context = cat((start_context, predicted_tokens), dim=-1)
 
     # return the input + predicted tokens (which were predicted one by one)
