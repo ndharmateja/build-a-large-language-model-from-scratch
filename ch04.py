@@ -1,16 +1,4 @@
-from torch import (
-    arange,
-    cat,
-    no_grad,
-    ones,
-    pi,
-    pow,
-    softmax,
-    sqrt,
-    tanh,
-    tensor,
-    zeros,
-)
+import torch
 from torch.nn import Dropout, Embedding, Linear, Module, Parameter, Sequential
 
 from ch03 import MultiHeadAttention
@@ -25,8 +13,8 @@ class LayerNorm(Module):
         # each tensor has 768 individual scales and shift
         # each of the 768 scales and shifts gets trained independently
         # scale's and shift's shape is (768,)
-        self.scale = Parameter(ones(emb_dim))
-        self.shift = Parameter(zeros(emb_dim))
+        self.scale = Parameter(torch.ones(emb_dim))
+        self.shift = Parameter(torch.zeros(emb_dim))
 
     # say emb_dim = 768
     # x's shape is (..., 768)
@@ -43,7 +31,7 @@ class LayerNorm(Module):
         # if x's shape is (2, 4, 768), then mean's and variance's shape: (2, 4, 1)
         # x - mean => mean is broadcasted into (2, 4, 768) => the mean value is
         # repeated 768 times in the last dimension
-        x = (x - mean) / sqrt(var + self.eps)
+        x = (x - mean) / torch.sqrt(var + self.eps)
 
         # scale and shift x after normalization
         # x's shape: (2, 4, 768), scale and shift's shape: (768,)
@@ -61,7 +49,16 @@ class GELU(Module):
     # Apply GELU to all the values in x
     # output shape will be exactly same as the input shape
     def forward(self, x):
-        return 0.5 * x * (1 + tanh(sqrt(tensor(2 / pi)) * (x + 0.044715 * pow(x, 3))))
+        return (
+            0.5
+            * x
+            * (
+                1
+                + torch.tanh(
+                    torch.sqrt(torch.tensor(2 / torch.pi)) * (x + 0.044715 * pow(x, 3))
+                )
+            )
+        )
 
 
 # while this object is created, it is created with whatever embedding dimension is in
@@ -199,7 +196,7 @@ class GPTModel(Module):
 
         # Compute the token and positional embeddings
         tok_emb = self.tok_emb_layer(x)
-        pos_emb = self.pos_emb_layer(arange(seq_len, device=x.device))
+        pos_emb = self.pos_emb_layer(torch.arange(seq_len, device=x.device))
         x = tok_emb + pos_emb
 
         # x's shape at this point is (2, 4, 768)
@@ -249,7 +246,7 @@ def generate_text_simple(model: Module, start_context, max_new_tokens, context_s
 
         # run the model with no_grad() context to not keep track of the gradients
         # as we are only running inference
-        with no_grad():
+        with torch.no_grad():
             logits = model(x_cond)
 
         # the shape of logits is (2, 4, 50257)
@@ -262,7 +259,7 @@ def generate_text_simple(model: Module, start_context, max_new_tokens, context_s
         # apply softmax (optional as softmax preserves relative ordering so it is optional
         # while applying argmax) and get the highest probable token
         # probs's shape will still be (2, 50257)
-        probs = softmax(last_token_logits, dim=-1)
+        probs = torch.softmax(last_token_logits, dim=-1)
         predicted_tokens = probs.argmax(dim=-1, keepdim=True)
 
         # predicted_tokens will have a shape of (2, 1) which will be the 2 token IDs
@@ -271,7 +268,7 @@ def generate_text_simple(model: Module, start_context, max_new_tokens, context_s
         # prediction
         # start_context's shape (initially): (2, 4), predicted_tokens's shape: (2, 1)
         # so we can concatenate along the last dimension to get (2, 5)
-        start_context = cat((start_context, predicted_tokens), dim=-1)
+        start_context = torch.cat((start_context, predicted_tokens), dim=-1)
 
     # return the input + predicted tokens (which were predicted one by one)
     return start_context

@@ -1,7 +1,7 @@
 from re import split, sub
 
 import tiktoken
-from torch import tensor
+import torch
 from torch.utils.data import DataLoader, Dataset
 
 
@@ -54,8 +54,8 @@ class GPTDatasetV1(Dataset):
         for i in range(0, len(token_ids) - max_length, stride):
             input_chunk = token_ids[i : i + max_length]
             target_chunk = token_ids[i + 1 : i + max_length + 1]
-            self.input_ids.append(tensor(input_chunk))
-            self.target_ids.append(tensor(target_chunk))
+            self.input_ids.append(torch.tensor(input_chunk))
+            self.target_ids.append(torch.tensor(target_chunk))
 
     def __getitem__(self, index):
         return self.input_ids[index], self.target_ids[index]

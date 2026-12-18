@@ -1,13 +1,14 @@
-from torch import Tensor, cat, inf, ones, rand, softmax, sqrt, triu
+import torch
+from torch import Tensor
 from torch.nn import Dropout, Linear, Module, ModuleList, Parameter
 
 
 class SelfAttentionV1(Module):
     def __init__(self, d_in, d_out):
         super().__init__()
-        self.W_query = Parameter(rand(d_in, d_out))
-        self.W_key = Parameter(rand(d_in, d_out))
-        self.W_value = Parameter(rand(d_in, d_out))
+        self.W_query = Parameter(torch.rand(d_in, d_out))
+        self.W_key = Parameter(torch.rand(d_in, d_out))
+        self.W_value = Parameter(torch.rand(d_in, d_out))
         self.d_out = d_out
 
     def forward(self, x):
@@ -19,7 +20,9 @@ class SelfAttentionV1(Module):
 
         # compute omegas (attention scores) and alphas (attention weights)
         attention_scores = queries @ keys.T
-        attention_weights = softmax(attention_scores / sqrt(self.d_out), dim=-1)
+        attention_weights = torch.softmax(
+            attention_scores / torch.sqrt(self.d_out), dim=-1
+        )
 
         # compute the context vectors
         # shape of context_vectors will be num_tokens x d_out
@@ -44,7 +47,9 @@ class SelfAttentionV2(Module):
 
         # compute omegas (attention scores) and alphas (attention weights)
         attention_scores = queries @ keys.T
-        attention_weights = softmax(attention_scores / sqrt(self.d_out), dim=-1)
+        attention_weights = torch.softmax(
+            attention_scores / torch.sqrt(self.d_out), dim=-1
+        )
 
         # compute the context vectors
         # shape of context_vectors will be num_tokens x d_out
@@ -62,7 +67,7 @@ class CausalAttention(Module):
         self.d_out = d_out
         self.register_buffer(
             "mask",
-            triu(ones(context_length, context_length), diagonal=1),
+            torch.triu(torch.ones(context_length, context_length), diagonal=1),
         )
 
     def forward(self, x):
@@ -85,8 +90,12 @@ class CausalAttention(Module):
         # apply causal attention mask (inplace)
         # attention_scores: 2 x 6 x 6
         # mask            : 6 x 6 => 1 x 6 x 6 => 2 x 6 x 6 (using broadcasting)
-        attention_scores.masked_fill_(self.mask.bool()[:num_tokens, :num_tokens], -inf)
-        attention_weights = softmax(attention_scores / sqrt(self.d_out), dim=-1)
+        attention_scores.masked_fill_(
+            self.mask.bool()[:num_tokens, :num_tokens], -torch.inf
+        )
+        attention_weights = torch.softmax(
+            attention_scores / torch.sqrt(self.d_out), dim=-1
+        )
 
         # apply dropout
         attention_weights = self.dropout(attention_weights)
@@ -114,7 +123,7 @@ class MultiHeadAttentionWrapper(Module):
         # x's shape                   : (batch_size, num_tokens, d_in)
         # each head(x)'s shape        : (batch_size, num_tokens, d_out)
         # concatenated head(x)s' shape: (batch_size, num_tokens, num_heads * d_out)
-        return cat([head(x) for head in self.heads], dim=-1)
+        return torch.cat([head(x) for head in self.heads], dim=-1)
 
 
 class MultiHeadAttention(Module):
@@ -156,7 +165,7 @@ class MultiHeadAttention(Module):
 
         # causal mask
         self.register_buffer(
-            "mask", triu(ones(context_length, context_length), diagonal=1)
+            "mask", torch.triu(torch.ones(context_length, context_length), diagonal=1)
         )
 
     def forward(self, x: Tensor) -> Tensor:
@@ -189,12 +198,14 @@ class MultiHeadAttention(Module):
         # apply causal attention mask to the attention scores (inplace)
         # the 6 x 6 mask will be broadcasted into 2 x 4 x 6 x 6
         causal_mask = self.mask[:num_tokens, :num_tokens]
-        attention_scores.masked_fill_(causal_mask.bool(), -inf)
+        attention_scores.masked_fill_(causal_mask.bool(), -torch.inf)
 
         # compute attention weights
         # the shape of attention weights will also be 2 x 4 x 6 x 6
         # ! cannot use torch.sqrt(self.head_dim) as torch.sqrt() expects a tensor
-        attention_weights = softmax(attention_scores / (self.head_dim**0.5), dim=-1)
+        attention_weights = torch.softmax(
+            attention_scores / (self.head_dim**0.5), dim=-1
+        )
 
         # apply dropout
         attention_weights = self.dropout(attention_weights)
