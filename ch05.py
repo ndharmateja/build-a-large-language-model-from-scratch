@@ -163,8 +163,6 @@ def train_model_simple(
 
 
 def plot_losses(epochs_seen, tokens_seen, train_losses, val_losses):
-    # move data to cpu
-
     fig, ax1 = plt.subplots(figsize=(5, 3))
     ax1.plot(epochs_seen, train_losses, label="Training loss")
     ax1.plot(epochs_seen, val_losses, linestyle="-.", label="Validation loss")
@@ -182,12 +180,6 @@ def plot_losses(epochs_seen, tokens_seen, train_losses, val_losses):
     plt.show()
 
 
-# applying temperature scaling and top-k sampling together
-# temperature = 0 => argmax
-# see the generate_text_simple from ch04.py for more details and documentation
-#
-# This function only works if the batch size is 1, otherwise it will
-# cause a broadcast error
 def generate(
     model,
     start_context,
@@ -197,6 +189,15 @@ def generate(
     top_k=None,
     eos_id=None,
 ):
+    """
+    applying temperature scaling and top-k sampling together
+    temperature = 0 => argmax
+    see the generate_text_simple from ch04.py for more details and documentation.
+
+    This function only works if the batch size is 1, otherwise it will
+    cause a broadcast error
+    """
+
     for _ in range(max_new_tokens):
         x_cond = start_context[:, -context_size:]
         with torch.no_grad():
