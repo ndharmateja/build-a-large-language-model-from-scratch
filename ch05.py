@@ -279,16 +279,16 @@ def get_gpt2_model_config(model_name):
         "gpt2-large (774M)": {"emb_dim": 1280, "n_layers": 36, "n_heads": 20},
         "gpt2-xl (1558M)": {"emb_dim": 1600, "n_layers": 48, "n_heads": 25},
     }
-    BASE_CONFIG = {
+
+    # Create config and return it
+    config = {
         "vocab_size": 50257,
         "context_length": 1024,
         "drop_rate": 0.1,
         "qkv_bias": True,
     }
-
-    CONFIG = BASE_CONFIG.copy()
-    CONFIG.update(model_configs[model_name])
-    return CONFIG
+    config.update(model_configs[model_name])
+    return config
 
 
 def assign(left: Tensor, right: Tensor):
